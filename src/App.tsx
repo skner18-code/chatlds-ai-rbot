@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {onAuthStateChanged, type User} from 'firebase/auth';
+import chaTldBrandLogo from '../media-generation-edita-este-logo-quita-las-letr-0-5670203f-4de2-47fd-84ca-8ffcfd873b07.webp';
 import {ChannelSidebar} from './components/ChannelSidebar.tsx';
 import {ChatFeed} from './components/ChatFeed.tsx';
 import {HamburgerSettingsMenu} from './components/HamburgerSettingsMenu.tsx';
@@ -474,6 +475,7 @@ export function App() {
         <StartPage
           activeAccount={msnAccount}
           activeTheme={neonTheme}
+          brandLogoUrl={chaTldBrandLogo}
           menuOpen={menuOpen}
           onOpenMenu={() => setMenuOpen(true)}
           onAuthenticated={handleMsnAuthenticated}

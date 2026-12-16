@@ -43,6 +43,7 @@ import {
 interface StartPageProps {
   activeAccount: MsnAccount | null;
   activeTheme?: NeonBackgroundThemeId;
+  brandLogoUrl?: string;
   menuOpen?: boolean;
   onOpenMenu?: () => void;
   onAuthenticated: (payload: {
@@ -60,6 +61,7 @@ type AccessMode = 'register' | 'login';
 export function StartPage({
   activeAccount,
   activeTheme = 'matrix',
+  brandLogoUrl,
   menuOpen = false,
   onOpenMenu,
   onAuthenticated,
@@ -67,6 +69,7 @@ export function StartPage({
   onEnterPlatform,
 }: StartPageProps) {
   const [mode, setMode] = useState<AccessMode>('register');
+  const [brandImgFailed, setBrandImgFailed] = useState(false);
 
   // Login + 2F/AI state (empty password by default - no prefilled secrets)
   const [loginEmail, setLoginEmail] = useState(activeAccount?.email || '');
@@ -247,20 +250,60 @@ export function StartPage({
       {/* Primary Landing Screen: AI Entry Only, no internal app panels before auth */}
       <main className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-10 py-5 lg:py-8">
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 items-stretch gap-6 lg:gap-8">
-          {/* Left Focal Frame: Code-crafted Neon Brand chaTLD 💻💬 */}
+          {/* Left Focal Frame: Uploaded Neon Brand chaTLD 💻💬 */}
           <div className="lg:col-span-5 flex flex-col justify-center gap-4">
-            <div className="neon-panel-frame relative w-full max-w-[380px] lg:max-w-none mx-auto rounded-2xl overflow-hidden bg-[#030A14]/90 p-2">
-              <ChaTldNeonBrand />
+            <div className="neon-panel-frame relative w-full max-w-[380px] lg:max-w-none mx-auto rounded-2xl overflow-hidden bg-[#030A14]/90 p-2.5 sm:p-3">
+              {brandLogoUrl && !brandImgFailed ? (
+                <div
+                  data-testid="chatld-brand-panel"
+                  className="relative w-full rounded-xl bg-gradient-to-b from-[#041320] via-[#051828] to-[#030A14] border border-[#00E5FF]/40 overflow-hidden flex flex-col items-center text-center"
+                >
+                  <div className="relative w-full bg-[#020812] overflow-hidden">
+                    <img
+                      src={brandLogoUrl}
+                      alt="Logo chaTLD 💻💬"
+                      referrerPolicy="no-referrer"
+                      onError={() => setBrandImgFailed(true)}
+                      className="w-full h-auto block object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#030D19] to-transparent"
+                    />
+                  </div>
+
+                  <div className="relative z-10 w-full px-4 py-3.5 space-y-1 bg-[#030D19]/95 border-t border-[#00E5FF]/25">
+                    <div className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center justify-center gap-2">
+                      <span className="neon-text-cyan">cha</span>
+                      <span className="neon-text-green -ml-2">TLD</span>
+                      <span
+                        aria-hidden="true"
+                        className="text-xl sm:text-2xl drop-shadow-[0_0_10px_rgba(0,229,255,0.65)]"
+                      >
+                        💻💬
+                      </span>
+                    </div>
+                    <p className="font-mono text-xs text-cyan-200 tracking-wide">
+                      ChaTLDS AI rBot ★ · Scaner★ · Biblioteca
+                    </p>
+                    <p className="font-mono text-[11px] text-[#39FF14]/90">
+                      scaner@muse.ai · @msndigital.com
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <ChaTldNeonBrand />
+              )}
 
               <StarSparkle
                 size={16}
                 color="#39FF14"
-                className="absolute top-4 left-4 drop-shadow-[0_0_8px_rgba(57,255,20,0.9)]"
+                className="absolute top-4 left-4 z-20 drop-shadow-[0_0_8px_rgba(57,255,20,0.9)]"
               />
               <StarSparkle
                 size={16}
                 color="#00E5FF"
-                className="absolute top-4 right-4 drop-shadow-[0_0_8px_rgba(0,229,255,0.9)]"
+                className="absolute top-4 right-4 z-20 drop-shadow-[0_0_8px_rgba(0,229,255,0.9)]"
               />
             </div>
           </div>
