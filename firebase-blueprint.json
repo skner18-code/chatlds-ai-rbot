@@ -1,0 +1,285 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public developer profile for ChaTLDigital social network.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Visible display name."
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_]+$",
+          "description": "Unique handle without @ prefix."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short developer bio."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "handle", "createdAt", "updatedAt"]
+    },
+    "PrivateAccount": {
+      "title": "PrivateAccount",
+      "description": "Isolated PII record for authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "User email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "SocialChannel": {
+      "title": "SocialChannel",
+      "description": "A Telegram-style channel, developer group, or direct thread in ChaTLDigital.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Channel slug."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Channel title."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["channel", "group", "direct"],
+          "description": "Conversation kind."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Channel topic description."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"],
+          "description": "Channel visibility."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "memberCount": {
+          "type": "integer",
+          "description": "Approximate member count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "title", "kind", "visibility", "ownerId", "memberCount", "createdAt", "updatedAt"]
+    },
+    "ChannelMessage": {
+      "title": "ChannelMessage",
+      "description": "Message or TDLib script post inside a ChaTLDigital channel.",
+      "type": "object",
+      "properties": {
+        "channelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorHandle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "codeSnippet": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "starCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "channelId",
+        "authorId",
+        "authorName",
+        "authorHandle",
+        "text",
+        "visibility",
+        "starCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuildNode": {
+      "title": "BuildNode",
+      "description": "Registered TDLib build or network relay node monitored via POST /api.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "region": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "role": {
+          "type": "string",
+          "enum": ["builder", "openssl", "relay", "docker"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "building", "degraded", "offline"]
+        },
+        "latencyMs": {
+          "type": "integer"
+        },
+        "cpuPercent": {
+          "type": "integer"
+        },
+        "abiTarget": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "region",
+        "role",
+        "status",
+        "latencyMs",
+        "cpuPercent",
+        "abiTarget",
+        "visibility",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/public/profile": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public developer handle and display profile."
+    },
+    "/users/{userId}/private/account": {
+      "schema": { "$ref": "#/entities/PrivateAccount" },
+      "description": "Private PII account document accessible only by owner."
+    },
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/SocialChannel" },
+      "description": "Public or user-owned ChaTLDigital social channels and groups."
+    },
+    "/channels/{channelId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChannelMessage" },
+      "description": "Messages and TDLib script broadcasts inside a channel."
+    },
+    "/nodes/{nodeId}": {
+      "schema": { "$ref": "#/entities/BuildNode" },
+      "description": "Persisted TDLib Android builder and relay nodes synced with POST /api."
+    }
+  }
+}

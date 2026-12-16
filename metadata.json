@@ -1,0 +1,12 @@
+{
+  "name": "ChaTLDS AI rBot ★",
+  "description": "ChaTLDS AI rBot ★ — Red social con biblioteca, IA y ecosistema ChaTLD. Diseño neón, ajustes en menú de tres líneas.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera",
+    "clipboard-read"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

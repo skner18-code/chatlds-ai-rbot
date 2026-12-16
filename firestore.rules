@@ -1,0 +1,254 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidHandle(handle) {
+      return handle is string && handle.size() >= 2 && handle.size() <= 40 && handle.matches('^[a-zA-Z0-9_]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'handle', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'handle', 'bio', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isValidHandle(data.handle)
+        && (!('bio' in data) || (data.bio is string && data.bio.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChannel(data) {
+      return data.keys().hasAll(['slug', 'title', 'kind', 'visibility', 'ownerId', 'memberCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['slug', 'title', 'kind', 'description', 'visibility', 'ownerId', 'memberCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.slug) && data.slug.size() >= 2 && data.slug.size() <= 48
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.kind in ['channel', 'group', 'direct']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 300))
+        && data.visibility in ['public', 'private']
+        && isValidId(data.ownerId)
+        && data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, channelId) {
+      return data.keys().hasAll([
+          'channelId', 'authorId', 'authorName', 'authorHandle',
+          'text', 'visibility', 'starCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'channelId', 'authorId', 'authorName', 'authorHandle',
+          'text', 'codeSnippet', 'visibility', 'starCount', 'createdAt', 'updatedAt'
+        ])
+        && data.channelId == channelId
+        && isValidId(data.channelId)
+        && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80
+        && isValidHandle(data.authorHandle)
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 2000
+        && (!('codeSnippet' in data) || (data.codeSnippet is string && data.codeSnippet.size() <= 2000))
+        && data.visibility in ['public', 'private']
+        && data.starCount is int && data.starCount >= 0 && data.starCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNode(data) {
+      return data.keys().hasAll([
+          'name', 'region', 'role', 'status', 'latencyMs',
+          'cpuPercent', 'abiTarget', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'region', 'role', 'status', 'latencyMs',
+          'cpuPercent', 'abiTarget', 'visibility', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 64
+        && data.region is string && data.region.size() >= 2 && data.region.size() <= 40
+        && data.role in ['builder', 'openssl', 'relay', 'docker']
+        && data.status in ['online', 'building', 'degraded', 'offline']
+        && data.latencyMs is int && data.latencyMs >= 0 && data.latencyMs <= 60000
+        && data.cpuPercent is int && data.cpuPercent >= 0 && data.cpuPercent <= 100
+        && data.abiTarget is string && data.abiTarget.size() >= 2 && data.abiTarget.size() <= 64
+        && data.visibility in ['public', 'private']
+        && isValidId(data.ownerId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Users Split Collection (PII Isolation)
+    match /users/{userId}/public/profile {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPublicProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'handle', 'bio', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    match /users/{userId}/private/account {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPrivateAccount(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPrivateAccount(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Channels Collection
+    match /channels/{channelId} {
+      allow get: if isValidId(channelId)
+        && (existing().visibility == 'public' || isOwner(existing().ownerId));
+      allow list: if resource.data.visibility == 'public'
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(channelId)
+        && isValidChannel(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(channelId)
+        && isValidChannel(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().slug == existing().slug
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'visibility', 'memberCount', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(channelId) && isOwner(existing().ownerId);
+
+      // Messages Subcollection with Master Gate
+      match /messages/{messageId} {
+        allow get: if isValidId(channelId)
+          && isValidId(messageId)
+          && (
+            get(/databases/$(database)/documents/channels/$(channelId)).data.visibility == 'public'
+            || (isSignedIn() && get(/databases/$(database)/documents/channels/$(channelId)).data.ownerId == request.auth.uid)
+          );
+        allow list: if resource.data.visibility == 'public'
+          || (isSignedIn() && resource.data.authorId == request.auth.uid);
+        allow create: if isVerifiedUser()
+          && isValidId(channelId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), channelId)
+          && incoming().authorId == request.auth.uid
+          && incoming().starCount == 0
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/channels/$(channelId))
+          && (
+            get(/databases/$(database)/documents/channels/$(channelId)).data.visibility == 'public'
+            || get(/databases/$(database)/documents/channels/$(channelId)).data.ownerId == request.auth.uid
+          );
+        allow update: if isVerifiedUser()
+          && isValidId(channelId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), channelId)
+          && incoming().channelId == existing().channelId
+          && incoming().authorId == existing().authorId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action 1: Author edits message text or script snippet
+            (isOwner(existing().authorId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'codeSnippet', 'updatedAt']))
+            ||
+            // Action 2: Community star reaction (+/- 1)
+            ((incoming().starCount == existing().starCount + 1 || incoming().starCount == existing().starCount - 1)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['starCount', 'updatedAt']))
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(channelId)
+          && isValidId(messageId)
+          && isOwner(existing().authorId);
+      }
+    }
+
+    // Build & Relay Nodes Collection
+    match /nodes/{nodeId} {
+      allow get: if isValidId(nodeId)
+        && (existing().visibility == 'public' || isOwner(existing().ownerId));
+      allow list: if resource.data.visibility == 'public'
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(nodeId)
+        && isValidNode(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(nodeId)
+        && isValidNode(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'role', 'status', 'latencyMs', 'cpuPercent', 'abiTarget', 'visibility', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(nodeId) && isOwner(existing().ownerId);
+    }
+  }
+}
